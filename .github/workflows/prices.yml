@@ -1,9 +1,9 @@
 name: Fetch Metal Prices
 
+# Triggered by the app when its prices are stale (and by hand from the GitHub UI). GitHub's own
+# `schedule` ran only once or twice a day on this repo, so there is none.
 on:
-  schedule:
-    - cron: '0 * * * *'    # every hour
-  workflow_dispatch:        # allows manual trigger from GitHub UI
+  workflow_dispatch:
 
 concurrency:
   group: fetch-prices
@@ -15,6 +15,9 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    env:
+      # Where the app takes pushed prices; until it is set, the push step is skipped.
+      PUSH_URL: ${{ secrets.PRICES_PUSH_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,3 +38,13 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: update prices"
           git push
 
+      - name: Push prices to the app
+        if: env.PUSH_URL != ''
+        env:
+          PUSH_SECRET: ${{ secrets.PRICES_PUSH_SECRET }}
+        # Every run pushes, unchanged prices too: the app counts that as a refresh.
+        run: |
+          curl -fsS --max-time 20 -X POST "$PUSH_URL" \
+            -H "Authorization: Bearer $PUSH_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @prices.json
