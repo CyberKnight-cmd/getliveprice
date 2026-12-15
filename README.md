@@ -22,6 +22,20 @@ Response shape:
 }
 ```
 
+## Price history
+
+`history.json` keeps past snapshots of `prices.json` for charts (the MGE app reads it), oldest first:
+
+```json
+{"updated_at": "2026-12-15T08:34:28Z", "points": [
+{"t": "2026-12-15T08:04:50Z", "pt": 1302.0, "pd": 886.0, "rh": 7950.0, "inr": 92.19}
+]}
+```
+
+Every point from the last 48 hours, then one per hour up to 35 days, then one per day up to 400 days.
+`history.py` updates it after each fetch (a failure there never blocks `prices.json`);
+`python3 history.py --seed` rebuilds it from this repo's git history. `prices.json` is unchanged.
+
 ## Schedule
 
 Prices are auto-fetched every hour. You can also trigger a manual fetch anytime from the **Actions** tab → **Fetch Metal Prices** → **Run workflow**.
